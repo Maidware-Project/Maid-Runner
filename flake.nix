@@ -15,7 +15,7 @@
           runtimePath = pkgs.lib.makeBinPath [ pkgs.bash pkgs.coreutils pkgs.procps pkgs.util-linux ];
           maid-runner = pkgs.stdenv.mkDerivation {
             pname = "maid-runner";
-            version = "1.1.8";
+            version = "1.1.9";
             src = self;
             nativeBuildInputs = [ pkgs.makeWrapper pkgs.qt6.wrapQtAppsHook ];
             buildInputs = [ pkgs.qt6.qtbase ];
@@ -57,7 +57,7 @@
           py = pkgs.python3.withPackages (ps: [ ps.pyqt6 ]);
         in {
           default = pkgs.mkShell {
-            packages = with pkgs; [ bash coreutils procps util-linux py qt6.qtbase qt6.qtwayland shellcheck nixfmt-rfc-style ];
+            packages = with pkgs; [ bash coreutils procps util-linux py qt6.qtbase qt6.qtwayland shellcheck nixfmt ];
             shellHook = ''
               export PYTHONPATH="$PWD/src''${PYTHONPATH:+:$PYTHONPATH}"
               echo "Maid Runner dev shell (nix develop)"
@@ -65,7 +65,7 @@
           };
         });
 
-      formatter = forAllSystems (system: nixpkgs.legacyPackages.${system}.nixfmt-rfc-style);
+      formatter = forAllSystems (system: nixpkgs.legacyPackages.${system}.nixfmt);
 
       # easy: imports = [ inputs.maid-runner.homeManagerModules.default ]; programs.maid-runner.enable = true;
       homeManagerModules.default = { config, lib, pkgs, ... }: {

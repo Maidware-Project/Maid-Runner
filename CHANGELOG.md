@@ -1,5 +1,11 @@
 # changelog
 
+## Maid Runner v1.1.9
+
+- **Packaging:** the Gentoo ebuild builds from the GitHub tag with the correct source directory and declares PyQt6. The `.deb`, `.rpm` and Arch metadata now reports GPL-3.0-or-later.
+- **Docs:** the terminal launch docstring and the installer comment now match the `/bin/sh` wrapping and the PyQt6 requirement.
+- **Tests:** expectations match the `/bin/sh -c` command wrapping from 1.1.8.
+
 ## Maid Runner v1.1.8
 
 - **Fix:** avoid deleting reused fade opacity effect (prevents close/fade crash).
