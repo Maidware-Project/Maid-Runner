@@ -13,12 +13,13 @@
           pkgs = nixpkgs.legacyPackages.${system};
           py = pkgs.python3.withPackages (ps: [ ps.pyqt6 ]);
           runtimePath = pkgs.lib.makeBinPath [ pkgs.bash pkgs.coreutils pkgs.procps pkgs.util-linux ];
+          layerShell = pkgs.kdePackages.layer-shell-qt;
           maid-runner = pkgs.stdenv.mkDerivation {
             pname = "maid-runner";
             version = "1.1.9";
             src = self;
             nativeBuildInputs = [ pkgs.makeWrapper pkgs.qt6.wrapQtAppsHook ];
-            buildInputs = [ pkgs.qt6.qtbase ];
+            buildInputs = [ pkgs.qt6.qtbase pkgs.qt6.qtwayland ];
             dontBuild = true;
             installPhase = ''
               runHook preInstall
@@ -37,7 +38,7 @@
                 sed -i "s|@HOME@/.local/bin/||g; s|@HOME@|$HOME|g" "$f"
               done
               cp -a README.md LICENSE THIRD-PARTY-NOTICES.md $out/share/maid-runner/ 2>/dev/null || true
-              wrapProgram $out/bin/maid-runner --prefix PATH : ${runtimePath}:${py}/bin --set PYTHONPATH $out/lib/maid-runner
+              wrapProgram $out/bin/maid-runner --prefix PATH : ${runtimePath}:${py}/bin --set PYTHONPATH $out/lib/maid-runner --set MAID_RUNNER_LAYER_SHELL ${layerShell}/lib/libLayerShellQtInterface.so.6
               [ -f $out/bin/maid-scroll ] && wrapProgram $out/bin/maid-scroll --prefix PATH : ${runtimePath}:${py}/bin --set PYTHONPATH $out/lib/maid-runner || true
               runHook postInstall
             '';

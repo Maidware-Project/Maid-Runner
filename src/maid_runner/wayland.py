@@ -9,7 +9,9 @@ The switch is per window and completely optional. LayerShellQt ships
 with Plasma; it is called through its stable C++ ABI. When the library
 is missing, or the compositor has no layer-shell protocol, the lib
 logs one line and the window stays a plain toplevel - the app keeps
-working exactly as before. No env vars, no Qt plugins, no dependency.
+working exactly as before. No Qt plugins, no hard dependency. The Nix
+package sets MAID_RUNNER_LAYER_SHELL to the store path; elsewhere the
+plain soname is enough.
 
 attach_layer() runs after the window has a handle (winId()) and before
 its first show(), so the anchor lands in the first surface commit.
@@ -48,7 +50,7 @@ _funcs = None
 def _load():
     """Resolve the library once. None when this machine cannot take it."""
     try:
-        lib = ctypes.CDLL(_LIB)
+        lib = ctypes.CDLL(os.environ.get("MAID_RUNNER_LAYER_SHELL", _LIB))
         funcs = {name: getattr(lib, sym) for name, sym in _SYMBOLS.items()}
     except (OSError, AttributeError):
         return None

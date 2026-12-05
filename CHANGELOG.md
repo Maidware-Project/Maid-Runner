@@ -3,6 +3,7 @@
 ## Maid Runner v1.1.9
 
 - **Packaging:** the Gentoo ebuild builds from the GitHub tag with the correct source directory and declares PyQt6. The `.deb`, `.rpm` and Arch metadata now reports GPL-3.0-or-later.
+- **Nix:** the package ships the Qt Wayland platform plugin and layer-shell-qt, so the launcher runs native on Wayland and KWin keeps it out of the taskbar and alt-tab.
 - **Docs:** the terminal launch docstring and the installer comment now match the `/bin/sh` wrapping and the PyQt6 requirement.
 - **Tests:** expectations match the `/bin/sh -c` command wrapping from 1.1.8.
 
