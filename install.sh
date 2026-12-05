@@ -5,7 +5,7 @@
 #   [--set NAME] [--uninstall [--purge]] [--prefix=DIR]
 # --set stores NAME as the active Maid Scroll palette (writes the state
 # file the app and maid-scroll cli read). --no-packages is accepted for
-# suite installs (Runner has no package dependencies). --prefix installs
+# suite installs; PyQt6 comes from the distro package. --prefix installs
 # elsewhere (packaging).
 set -u
 PKGDIR="$(cd "$(dirname "$0")" && pwd)" 2>/dev/null || PKGDIR=""

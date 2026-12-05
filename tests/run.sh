@@ -241,11 +241,11 @@ try:
     os.environ["SHELL"] = MYSH
     assert base.user_shell() == MYSH
     base.subprocess.Popen = FakePopen
-    # the picked terminal and, inside it, the shell the person uses
+    # the picked terminal wraps the command in /bin/sh for POSIX quoting
     assert base.launch(["htop"], terminal=True) is True
-    assert captured[-1] == ["ghostty", "-e", MYSH, "-c", "htop"]
+    assert captured[-1] == ["ghostty", "-e", "/bin/sh", "-c", "htop"]
     assert base.launch(["echo", "a b;c"], terminal=True) is True
-    assert captured[-1] == ["ghostty", "-e", MYSH, "-c", "echo 'a b;c'"]
+    assert captured[-1] == ["ghostty", "-e", "/bin/sh", "-c", "echo 'a b;c'"]
     # a bare terminal still opens the person's shell
     assert base.launch([], terminal=True) is True
     assert captured[-1] == ["ghostty", "-e", MYSH]
@@ -254,7 +254,7 @@ try:
     shell = base.user_shell()
     assert shell and os.path.isabs(shell)
     assert base.launch(["htop"], terminal=True) is True
-    assert captured[-1] == ["ghostty", "-e", shell, "-c", "htop"]
+    assert captured[-1] == ["ghostty", "-e", "/bin/sh", "-c", "htop"]
 finally:
     if orig_path is not None:
         os.environ["PATH"] = orig_path

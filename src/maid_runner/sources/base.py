@@ -144,9 +144,9 @@ def _session_env():
 
 
 def launch(argv, terminal=False, hold=False):
-    """Run detached. terminal=True wraps in the user's terminal — and, when one exists, in the user's own shell
-    (fish, zsh, bash, whatever $SHELL or passwd says), so the window the person sees is their own shell.
-    hold=True keeps the terminal open after a command finishes so its output can be read."""
+    """Run detached. terminal=True wraps in the user's terminal: commands run under /bin/sh for POSIX-safe
+    quoting, while a bare terminal opens the user's own shell ($SHELL or passwd). hold=True keeps the
+    terminal open after a command finishes so its output can be read."""
     if isinstance(argv, str):
         argv = shlex.split(argv)
     if terminal:
