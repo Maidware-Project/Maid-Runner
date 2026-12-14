@@ -1,5 +1,10 @@
 # changelog
 
+## Maid Runner v1.1.10
+
+- **Wayland/Nix:** the package ships the Qt Wayland platform plugin and LayerShellQt, and points `MAID_RUNNER_LAYER_SHELL` at the store library so KWin keeps the launcher out of the taskbar and alt-tab. Systems without layer-shell still fall back to a plain toplevel.
+- **Release:** rolls up the v1.1.9 packaging/doc fixes plus the 1.1.10 Wayland packaging fix; tests 23/23 and `nix flake check` pass.
+
 ## Maid Runner v1.1.9
 
 - **Packaging:** the Gentoo ebuild builds from the GitHub tag with the correct source directory and declares PyQt6. The `.deb`, `.rpm` and Arch metadata now reports GPL-3.0-or-later.

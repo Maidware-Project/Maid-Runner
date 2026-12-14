@@ -16,7 +16,7 @@
           layerShell = pkgs.kdePackages.layer-shell-qt;
           maid-runner = pkgs.stdenv.mkDerivation {
             pname = "maid-runner";
-            version = "1.1.9";
+            version = "1.1.10";
             src = self;
             nativeBuildInputs = [ pkgs.makeWrapper pkgs.qt6.wrapQtAppsHook ];
             buildInputs = [ pkgs.qt6.qtbase pkgs.qt6.qtwayland ];
