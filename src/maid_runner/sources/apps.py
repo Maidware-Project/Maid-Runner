@@ -120,10 +120,11 @@ def _launch_desktop_entry(app):
 
     # Prefer desktop-entry launchers so DBus activation, env, StartupWMClass,
     # terminal handling, etc. match the system app launcher behavior.
-    if desktop_id and shutil.which("gio"):
-        if launch(["gio", "launch", desktop_id]):
-            return True
-        if desktop_file and launch(["gio", "launch", desktop_file]):
+    # gio launch takes a .desktop file path (a bare desktop id is treated as
+    # a relative path and fails), so use the full path here. gtk-launch takes
+    # the desktop id instead.
+    if desktop_file and shutil.which("gio"):
+        if launch(["gio", "launch", desktop_file]):
             return True
     if desktop_id and shutil.which("gtk-launch"):
         if launch(["gtk-launch", desktop_id]):
