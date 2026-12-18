@@ -15,6 +15,20 @@ command -v shellcheck >/dev/null 2>&1 && shellcheck -S error "$PKGDIR"/bin/maid-
 python3 -m py_compile "$SRC"/maid_runner/*.py "$SRC"/maid_runner/sources/*.py || fail "py_compile"
 ok "syntax"
 
+echo "== python picker =="
+# A python3 earlier in PATH may lack PyQt6 (e.g. Homebrew shadowing the
+# distro python). The wrapper must keep probing instead of giving up.
+rm -rf /tmp/mr-py && mkdir -p /tmp/mr-py/bin /tmp/mr-py/lib/maid-runner
+cp "$PKGDIR/bin/maid-runner" /tmp/mr-py/bin/maid-runner
+chmod +x /tmp/mr-py/bin/maid-runner
+printf '#!/bin/sh\nexit 1\n' > /tmp/mr-py/python3
+printf '#!/bin/sh\nif [ "${1:-}" = "-c" ]; then exit 0; fi\nprintf picked\n' > /tmp/mr-py/pyqt-python
+chmod +x /tmp/mr-py/python3 /tmp/mr-py/pyqt-python
+picked="$(PATH=/tmp/mr-py:/usr/bin:/bin MAID_RUNNER_PYTHON=/tmp/mr-py/pyqt-python WAYLAND_DISPLAY=wayland-0 /tmp/mr-py/bin/maid-runner 2>/dev/null)"
+[ "$picked" = "picked" ] || fail "python picker"
+rm -rf /tmp/mr-py
+ok "python picker"
+
 echo "== personal data =="
 # every shipped file is scanned, desktop Exec included: those carry a
 # @HOME@ placeholder that install.sh rewrites to this $HOME, so the repo
@@ -793,6 +807,7 @@ ok "install + uninstall"
 echo "== cleanup =="
 rm -rf /tmp/mr-home /tmp/mr-xdg /tmp/mr-xdg2 /tmp/mr-xdg3 /tmp/mr-cfg \
   /tmp/mr-cfg2 /tmp/mr-bin /tmp/mr-one /tmp/mr-none /tmp/mr-term \
-  /tmp/mr-run /tmp/mr-files /tmp/mr-runs /tmp/mr-smokefiles /tmp/mr-anim
+  /tmp/mr-run /tmp/mr-files /tmp/mr-runs /tmp/mr-smokefiles /tmp/mr-anim \
+  /tmp/mr-py
 ok "cleanup"
 echo "ALL $PASS PASSED"

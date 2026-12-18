@@ -1,5 +1,9 @@
 # changelog
 
+## Unreleased
+
+- **Python:** `bin/maid-runner` now probes candidate interpreters (`MAID_RUNNER_PYTHON`, then `python3` on `PATH`, then `/usr/bin/python3`) and uses the first one that can import PyQt6, instead of failing when another Python earlier in `PATH` shadows the system PyQt6 install.
+
 ## Maid Runner v1.1.10
 
 - **Wayland/Nix:** the package ships the Qt Wayland platform plugin and LayerShellQt, and points `MAID_RUNNER_LAYER_SHELL` at the store library so KWin keeps the launcher out of the taskbar and alt-tab. Systems without layer-shell still fall back to a plain toplevel.

@@ -7,7 +7,17 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 PKG="$HERE/../lib/maid-runner"
 
 has_display() { [ -n "${WAYLAND_DISPLAY:-}" ] || [ -n "${DISPLAY:-}" ]; }
-has_pyqt() { python3 -c "import PyQt6" 2>/dev/null; }
+find_python() {
+  local py
+  for py in "${MAID_RUNNER_PYTHON:-}" python3 /usr/bin/python3; do
+    [ -n "$py" ] || continue
+    command -v "$py" >/dev/null 2>&1 || continue
+    "$py" -c "import PyQt6" 2>/dev/null || continue
+    printf '%s\n' "$py"
+    return 0
+  done
+  return 1
+}
 
 session_doctor() {
   echo "Maid Runner — session/compositor (best-effort)"
@@ -40,13 +50,15 @@ session_doctor() {
 }
 case "${1:-}" in --doctor|--session) session_doctor; exit 0 ;; esac
 
-if [ -d "$PKG" ] && has_pyqt && has_display; then
-  PYTHONPATH="$PKG" exec python3 -m maid_runner "$@"
+PYTHON_BIN="$(find_python 2>/dev/null || true)"
+
+if [ -d "$PKG" ] && [ -n "$PYTHON_BIN" ] && has_display; then
+  PYTHONPATH="$PKG" exec "$PYTHON_BIN" -m maid_runner "$@"
 fi
 
 if [ ! -d "$PKG" ]; then
   echo "Maid Runner: package missing under $PKG (reinstall with install.sh)." >&2
-elif ! has_pyqt; then
+elif [ -z "$PYTHON_BIN" ]; then
   echo "Maid Runner needs PyQt6 (install python3-pyqt6)." >&2
 else
   echo "Maid Runner needs a display (Wayland or X11)." >&2
