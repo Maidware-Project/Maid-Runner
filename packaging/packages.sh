@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build .deb, .rpm and Arch packages from the staged install.
+# Build .deb, .rpm, Arch and OmniOS/OmniPM (.omni) packages from the staged install.
 #
 # One place owns the file list: the contents are taken from what
 # install.sh actually stages, so the packages cannot drift from the
@@ -29,6 +29,7 @@ suggests=""
 deb_recommends="python3-pyqt6"
 rpm_recommends="python3-qt6"
 arch_recommends="python-pyqt6"
+omni_depends="python"
 
 stage="$(mktemp -d)"
 cfg="$(mktemp)"
@@ -73,12 +74,26 @@ emit() { # emit <indent> <key> <space-separated values>
 } > "$cfg"
 
 mkdir -p "$out"
-rm -f "$out"/"$name"*.deb "$out"/"$name"*.rpm "$out"/"$name"*.pkg.tar.zst "$out"/SHA256SUMS
+rm -f "$out"/"$name"*.deb "$out"/"$name"*.rpm "$out"/"$name"*.pkg.tar.zst "$out"/"$name"*.omni "$out"/SHA256SUMS
 nfpm package -f "$cfg" -p deb -t "$out/${name}_all.deb"
 nfpm package -f "$cfg" -p rpm -t "$out/${name}.noarch.rpm"
 nfpm package -f "$cfg" -p archlinux -t "$out/${name}-any.pkg.tar.zst"
 
+# OmniOS/OmniPM package: tar.zst with .PKGINFO at the root.
+{
+  printf 'pkgname=%s\n' "$name"
+  printf 'pkgver=%s\n' "$version"
+  printf 'arch=all\n'
+  printf 'description=%s\n' "$desc"
+  local_dep=""
+  for local_dep in $omni_depends; do printf 'depends=%s\n' "$local_dep"; done
+} > "$stage/.PKGINFO"
+( cd "$stage" && find . -mindepth 1 -print0 | LC_ALL=C sort -z | \
+    tar --null --verbatim-files-from --no-recursion \
+    --owner=0 --group=0 --numeric-owner \
+    -I 'zstd -19 -T0 -q' -cf "$out/${name}-${version}.omni" -T - )
+
 # checksums, so a download can be checked before it is installed
-( cd "$out" && sha256sum "${name}_all.deb" "${name}.noarch.rpm" "${name}-any.pkg.tar.zst" > SHA256SUMS )
+( cd "$out" && sha256sum "${name}_all.deb" "${name}.noarch.rpm" "${name}-any.pkg.tar.zst" "${name}-${version}.omni" > SHA256SUMS )
 
 ls -l "$out"

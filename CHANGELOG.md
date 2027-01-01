@@ -1,5 +1,9 @@
 # changelog
 
+## Unreleased
+
+- **OmniOS/OmniPM:** `packaging/packages.sh` now emits `maid-runner-<version>.omni` for OmniPM, with a source recipe in `packaging/omnios/maid-runner.recipe` (Python 3 + PyQt6 at runtime).
+
 ## Maid Runner v1.1.11
 
 - **Cross-platform:** `bin/maid-runner` now starts on macOS without `DISPLAY`/`WAYLAND_DISPLAY`, probes `../libexec/maid-runner` and honours `MAID_RUNNER_LIB` so Homebrew-style wrappers find the package outside `~/.local`; `bin/maid-scroll` uses the same package discovery and Python picker. `install.sh` skips `.desktop` entries on macOS; Linux behavior is unchanged.

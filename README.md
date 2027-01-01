@@ -35,6 +35,13 @@ brew install Maidware-Project/tap/maid-runner
 
 The formula installs the app, both launchers (`maid-runner`, `maid-scroll`), `maid-suite-update`, the six palettes, and the Linux desktop entries. It uses Homebrew's `python@3.15` and `pyqt` (PyQt6), so the first install pulls Homebrew's Qt/PyQt6 stack. The formula pins the `v1.1.11` tag tarball with its sha256; the source recipe lives in [`packaging/homebrew/maid-runner.rb`](packaging/homebrew/maid-runner.rb) and is mirrored to the tap.
 
+### OmniPM / OmniOS
+The package build emits an OmniOS `.omni` package (`maid-runner-<version>.omni`) that OmniPM can install directly:
+```sh
+sudo omni install maid-runner-<version>.omni
+```
+Source recipe: [`packaging/omnios/maid-runner.recipe`](packaging/omnios/maid-runner.recipe). Maid Runner needs Python 3 and PyQt6 at runtime.
+
 ### Script installer
 ```sh
 # GitHub (primary)

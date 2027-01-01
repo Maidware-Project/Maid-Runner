@@ -1,0 +1,11 @@
+PKGNAME=maid-runner
+PKGVER=1.1.11
+PKGDESC="One search and launcher over the Maid suite (Qt6, no profiles)"
+SOURCE_URL="https://github.com/Maidware-Project/Maid-Runner/archive/refs/tags/v$PKGVER.tar.gz"
+SOURCE_FILE="maid-runner-$PKGVER.tar.gz"
+SHA256="a4adbf465dd4b2b17d7ac0850359a83f472e1d0a202d3c420117a9473cde42c6"
+# Runtime also needs PyQt6 Python bindings (not yet packaged in OmniOS).
+DEPENDS="python qt6-base qt6-declarative"
+build() {
+  DESTDIR="$DESTDIR" bash install.sh --prefix=/usr --no-packages --no-config
+}
