@@ -223,6 +223,62 @@ EOF
 ok "mac app bundles"
 rm -rf /tmp/mr-macapps
 
+echo "== kde launcher follows desktop entry =="
+PYTHONPATH="$SRC" python3 - <<'EOF' || fail "kde launcher follows desktop entry"
+import os
+from maid_runner.sources import apps as appmod
+
+app = {"name": "Foo", "desktop_id": "foo", "desktop_file": "/tmp/foo.desktop",
+       "exec": "/usr/bin/foo", "terminal": False}
+saved = {k: os.environ.get(k) for k in ("XDG_CURRENT_DESKTOP", "XDG_SESSION_DESKTOP", "DESKTOP_SESSION")}
+orig_launch = appmod.launch
+orig_which = appmod.shutil.which
+try:
+    def fake_which(name):
+        if name in ("gio", "gtk-launch", "kioclient6", "kioclient5", "kioclient"):
+            return "/usr/bin/" + name
+        return orig_which(name)
+
+    # KDE: kioclient first (matches the application launcher)
+    for k in saved:
+        os.environ.pop(k, None)
+    os.environ["XDG_CURRENT_DESKTOP"] = "KDE"
+    calls = []
+    appmod.launch = lambda argv, **kw: (calls.append(argv), True)[1]
+    appmod.shutil.which = fake_which
+    assert appmod._launch_desktop_entry(app) is True
+    assert calls == [["kioclient6", "exec", "/tmp/foo.desktop"]], calls
+
+    # non-KDE: gio first as before
+    for k in saved:
+        os.environ.pop(k, None)
+    os.environ["XDG_CURRENT_DESKTOP"] = "GNOME"
+    calls = []
+    appmod.launch = lambda argv, **kw: (calls.append(argv), True)[1]
+    assert appmod._launch_desktop_entry(app) is True
+    assert calls == [["gio", "launch", "/tmp/foo.desktop"]], calls
+
+    # KDE fallback when kioclient missing
+    for k in saved:
+        os.environ.pop(k, None)
+    os.environ["XDG_CURRENT_DESKTOP"] = "KDE"
+    calls = []
+    appmod.shutil.which = lambda n: "/usr/bin/gio" if n == "gio" else (None if n.startswith("kioclient") else orig_which(n))
+    appmod.launch = lambda argv, **kw: (calls.append(argv), True)[1]
+    assert appmod._launch_desktop_entry(app) is True
+    assert calls == [["gio", "launch", "/tmp/foo.desktop"]], calls
+    print("kde launcher passed")
+finally:
+    appmod.launch = orig_launch
+    appmod.shutil.which = orig_which
+    for k, v in saved.items():
+        if v is None:
+            os.environ.pop(k, None)
+        else:
+            os.environ[k] = v
+EOF
+ok "kde launcher follows desktop entry"
+
 echo "== terminal picker =="
 # Hermetic: point PATH at a scratch dir so nothing from this machine's
 # real setup decides the answer.

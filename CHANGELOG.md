@@ -1,4 +1,8 @@
-- **OmniOS/OmniPM:** `packaging/packages.sh` now emits `maid-runner-<version>.omni` for OmniPM, with a source recipe in `packaging/omnios/maid-runner.recipe` (Python 3 + PyQt6 at runtime).
+# changelog
+
+## Maid Runner v1.1.12
+
+- **KDE app launch:** on KDE/Plasma (and SonicDE), desktop entries launch through `kioclient` first so apps follow KDE's application launcher/service handling (the same path Kickoff/Dolphin use); `gio`/`gtk-launch` remain fallbacks.
 
 ## Maid Runner v1.1.11
 

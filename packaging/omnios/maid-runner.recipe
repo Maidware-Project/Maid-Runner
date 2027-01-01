@@ -1,5 +1,5 @@
 PKGNAME=maid-runner
-PKGVER=1.1.11
+PKGVER=1.1.12
 PKGDESC="One search and launcher over the Maid suite (Qt6, no profiles)"
 SOURCE_URL="https://github.com/Maidware-Project/Maid-Runner/archive/refs/tags/v$PKGVER.tar.gz"
 SOURCE_FILE="maid-runner-$PKGVER.tar.gz"

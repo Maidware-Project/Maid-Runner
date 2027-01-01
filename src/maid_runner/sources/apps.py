@@ -114,6 +114,15 @@ def _clean_exec(exec_line):
     return re.sub(r"\s*%[fFuUickdDnNvm]", "", exec_line).strip()
 
 
+def _is_kde():
+    de = " ".join([
+        os.environ.get("XDG_CURRENT_DESKTOP", ""),
+        os.environ.get("XDG_SESSION_DESKTOP", ""),
+        os.environ.get("DESKTOP_SESSION", ""),
+    ]).lower()
+    return "kde" in de or "plasma" in de or "sonicde" in de
+
+
 def mac_app_dirs():
     """macOS application folders; .app bundles replace .desktop entries."""
     home = os.path.expanduser("~")
@@ -198,6 +207,14 @@ def _launch_desktop_entry(app):
 
     # Prefer desktop-entry launchers so DBus activation, env, StartupWMClass,
     # terminal handling, etc. match the system app launcher behavior.
+    # On KDE, use kioclient first so launches go through KDE's application
+    # launcher/service stack the same way Kickoff/Dolphin do.
+    kde = _is_kde()
+    if kde and desktop_file:
+        for cmd in ("kioclient6", "kioclient5", "kioclient"):
+            if shutil.which(cmd) and launch([cmd, "exec", desktop_file]):
+                return True
+
     # gio launch takes a .desktop file path (a bare desktop id is treated as
     # a relative path and fails), so use the full path here. gtk-launch takes
     # the desktop id instead.
@@ -208,7 +225,7 @@ def _launch_desktop_entry(app):
         if launch(["gtk-launch", desktop_id]):
             return True
     if desktop_file:
-        for cmd in ("kioclient5", "kioclient", "kioclient6"):
+        for cmd in ("kioclient6", "kioclient5", "kioclient"):
             if shutil.which(cmd) and launch([cmd, "exec", desktop_file]):
                 return True
 
