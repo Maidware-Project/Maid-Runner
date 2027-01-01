@@ -1,7 +1,3 @@
-# changelog
-
-## Unreleased
-
 - **OmniOS/OmniPM:** `packaging/packages.sh` now emits `maid-runner-<version>.omni` for OmniPM, with a source recipe in `packaging/omnios/maid-runner.recipe` (Python 3 + PyQt6 at runtime).
 
 ## Maid Runner v1.1.11
@@ -10,6 +6,7 @@
 - **macOS:** search `.app` bundles in `/Applications`, `~/Applications`, `/System/Applications` and launch them with `open`; fall back to `open` for URLs/files and to Terminal.app via `osascript` for terminal commands; skip `~/Library` during file search. Config and state stay in `~/.config/maid-runner` and `~/.config/maid-scroll` on macOS for compatibility with `maid-scroll` and `install.sh`.
 - **Homebrew:** add a Homebrew formula for Linux and macOS in the `Maidware-Project/homebrew-tap` tap (source recipe in `packaging/homebrew/maid-runner.rb`) installing the app, `maid-runner`, `maid-scroll`, `maid-suite-update`, themes and Linux desktop entries, depending on Homebrew `python@3.15` and `pyqt`. README documents Homebrew install and macOS shortcut setup. macOS support is implemented and covered by cross-platform unit tests, but not verified on Mac hardware; the formula was style/audit-checked on Linuxbrew only.
 - **Python:** `bin/maid-runner` now probes candidate interpreters (`MAID_RUNNER_PYTHON`, then `python3` on `PATH`, then `/usr/bin/python3`) and uses the first one that can import PyQt6, instead of failing when another Python earlier in `PATH` shadows the system PyQt6 install.
+- **OmniOS/OmniPM:** `packaging/packages.sh` now emits `maid-runner-<version>.omni` for OmniPM, with a source recipe in `packaging/omnios/maid-runner.recipe` (Python 3 + PyQt6 at runtime).
 
 ## Maid Runner v1.1.10
 
