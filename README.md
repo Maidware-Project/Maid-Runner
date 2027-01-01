@@ -33,7 +33,7 @@ Or in one step (Homebrew asks to trust the formula interactively on 7+):
 brew install Maidware-Project/tap/maid-runner
 ```
 
-The formula installs the app, both launchers (`maid-runner`, `maid-scroll`), `maid-suite-update`, the six palettes, and the Linux desktop entries. It uses Homebrew's `python@3.15` and `pyqt` (PyQt6), so the first install pulls Homebrew's Qt/PyQt6 stack. The formula pins the `v1.1.11` tag tarball; the sha256 in the tap is filled in after the tag is published, so until then use `brew install --HEAD Maidware-Project/tap/maid-runner` to build from `main`. The source recipe lives in [`packaging/homebrew/maid-runner.rb`](packaging/homebrew/maid-runner.rb) and is mirrored to the tap.
+The formula installs the app, both launchers (`maid-runner`, `maid-scroll`), `maid-suite-update`, the six palettes, and the Linux desktop entries. It uses Homebrew's `python@3.15` and `pyqt` (PyQt6), so the first install pulls Homebrew's Qt/PyQt6 stack. The formula pins the `v1.1.11` tag tarball with its sha256; the source recipe lives in [`packaging/homebrew/maid-runner.rb`](packaging/homebrew/maid-runner.rb) and is mirrored to the tap.
 
 ### Script installer
 ```sh
