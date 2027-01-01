@@ -1,7 +1,9 @@
 # changelog
 
-## Unreleased
+## Maid Runner v1.1.11
 
+- **Web:** add the `vaur` shortcut (`vaur <query>`) to search VAUR at `https://vaur.butterfly.so/packages?q=`.
+- **Packaging:** add a `maid-runner-git` PKGBUILD recipe in `packaging/aur/PKGBUILD` for Arch, built from the Git repository with `install.sh --prefix=/usr --no-packages --no-config`. The README documents using the included recipe and configuring VAUR as the verified AUR replacement; the package is not published to the AUR/VAUR.
 - **Python:** `bin/maid-runner` now probes candidate interpreters (`MAID_RUNNER_PYTHON`, then `python3` on `PATH`, then `/usr/bin/python3`) and uses the first one that can import PyQt6, instead of failing when another Python earlier in `PATH` shadows the system PyQt6 install.
 
 ## Maid Runner v1.1.10
