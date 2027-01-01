@@ -2,8 +2,7 @@ class MaidRunner < Formula
   desc "Qt launcher and search interface for apps, files, commands, and the web"
   homepage "https://github.com/Maidware-Project/Maid-Runner"
   url "https://github.com/Maidware-Project/Maid-Runner/archive/refs/tags/v1.1.11.tar.gz"
-  # TODO: replace with the v1.1.11 tarball sha256 after the tag is pushed.
-  sha256 "0000000000000000000000000000000000000000000000000000000000000000"
+  sha256 "a4adbf465dd4b2b17d7ac0850359a83f472e1d0a202d3c420117a9473cde42c6"
   license "GPL-3.0-or-later"
   head "https://github.com/Maidware-Project/Maid-Runner.git", branch: "main"
 
