@@ -4,6 +4,11 @@ import os
 import shlex
 import shutil
 import subprocess
+import sys
+
+
+def is_macos():
+    return sys.platform == "darwin"
 
 # How each terminal takes a trailing command; unknown names get -e.
 RUN_FLAGS = {
@@ -143,15 +148,50 @@ def _session_env():
     return env
 
 
+def _macos_terminal_command(argv, hold=False):
+    """Command string for Terminal.app; bare argv opens the user's shell."""
+    shell = user_shell()
+    if argv:
+        cmd = " ".join(shlex.quote(a) for a in argv)
+        if hold:
+            cmd = cmd + '; printf "\\nPress Enter to close..."; read -r _'
+        return cmd
+    if shell:
+        return "exec " + shlex.quote(shell)
+    return ""
+
+
+def _launch_macos_terminal(argv, hold=False):
+    cmd = _macos_terminal_command(argv, hold)
+    osa = ["osascript",
+           "-e", "on run argv",
+           "-e", 'tell application "Terminal"',
+           "-e", "activate",
+           "-e", "do script (item 1 of argv)",
+           "-e", "end tell",
+           "-e", "end run",
+           cmd]
+    try:
+        subprocess.Popen(osa, start_new_session=True,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         env=_session_env())
+        return True
+    except (OSError, ValueError):
+        return False
+
+
 def launch(argv, terminal=False, hold=False):
     """Run detached. terminal=True wraps in the user's terminal: commands run under /bin/sh for POSIX-safe
     quoting, while a bare terminal opens the user's own shell ($SHELL or passwd). hold=True keeps the
-    terminal open after a command finishes so its output can be read."""
+    terminal open after a command finishes so its output can be read. On macOS without a terminal CLI,
+    Terminal.app is driven through osascript."""
     if isinstance(argv, str):
         argv = shlex.split(argv)
     if terminal:
         term = pick_terminal()
         if term is None:
+            if is_macos():
+                return _launch_macos_terminal(argv, hold)
             return False
         shell = user_shell()
         if shell and argv:
@@ -173,12 +213,16 @@ def launch(argv, terminal=False, hold=False):
         return False
 
 
+def _external_opener():
+    return "open" if is_macos() else "xdg-open"
+
+
 def open_external(target):
     """Open a URL or a local file with the user's default handler.
 
     QDesktopServices routes through the desktop portal; when that is
-    missing the freedesktop xdg-open still is not. Returns True when a
-    handler was handed the target.
+    missing the freedesktop xdg-open (or macOS open) still is not. Returns
+    True when a handler was handed the target.
     """
     from PyQt6.QtCore import QUrl
     from PyQt6.QtGui import QDesktopServices
@@ -186,4 +230,5 @@ def open_external(target):
     url = QUrl.fromLocalFile(target) if is_file else QUrl(target)
     if QDesktopServices.openUrl(url):
         return True
-    return launch(["xdg-open", os.path.abspath(target) if is_file else target])
+    return launch([_external_opener(),
+                   os.path.abspath(target) if is_file else target])

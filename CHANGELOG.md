@@ -2,8 +2,9 @@
 
 ## Maid Runner v1.1.11
 
-- **Web:** add the `vaur` shortcut (`vaur <query>`) to search VAUR at `https://vaur.butterfly.so/packages?q=`.
-- **Packaging:** add a `maid-runner-git` PKGBUILD recipe in `packaging/aur/PKGBUILD` for Arch, built from the Git repository with `install.sh --prefix=/usr --no-packages --no-config`. The README documents using the included recipe and configuring VAUR as the verified AUR replacement; the package is not published to the AUR/VAUR.
+- **Cross-platform:** `bin/maid-runner` now starts on macOS without `DISPLAY`/`WAYLAND_DISPLAY`, probes `../libexec/maid-runner` and honours `MAID_RUNNER_LIB` so Homebrew-style wrappers find the package outside `~/.local`; `bin/maid-scroll` uses the same package discovery and Python picker. `install.sh` skips `.desktop` entries on macOS; Linux behavior is unchanged.
+- **macOS:** search `.app` bundles in `/Applications`, `~/Applications`, `/System/Applications` and launch them with `open`; fall back to `open` for URLs/files and to Terminal.app via `osascript` for terminal commands; skip `~/Library` during file search. Config and state stay in `~/.config/maid-runner` and `~/.config/maid-scroll` on macOS for compatibility with `maid-scroll` and `install.sh`.
+- **Homebrew:** add a Homebrew formula for Linux and macOS in the `Maidware-Project/homebrew-tap` tap (source recipe in `packaging/homebrew/maid-runner.rb`) installing the app, `maid-runner`, `maid-scroll`, `maid-suite-update`, themes and Linux desktop entries, depending on Homebrew `python@3.15` and `pyqt`. README documents Homebrew install and macOS shortcut setup. macOS support is implemented and covered by cross-platform unit tests, but not verified on Mac hardware; the formula was style/audit-checked on Linuxbrew only.
 - **Python:** `bin/maid-runner` now probes candidate interpreters (`MAID_RUNNER_PYTHON`, then `python3` on `PATH`, then `/usr/bin/python3`) and uses the first one that can import PyQt6, instead of failing when another Python earlier in `PATH` shadows the system PyQt6 install.
 
 ## Maid Runner v1.1.10

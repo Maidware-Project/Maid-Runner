@@ -8,6 +8,9 @@
 set -u
 UPD="$HOME/.local/bin/update-all.sh"
 if [ ! -x "$UPD" ]; then
+  UPD="$(command -v update-all.sh 2>/dev/null || true)"
+fi
+if [ -z "$UPD" ] || [ ! -x "$UPD" ]; then
   echo "update-all.sh not found - the suite updater is provided by Maid Suite."
   echo "install it: https://github.com/Maidware-Project/Maid-Suite"
   echo "fallback:  https://codeberg.org/Maidware_Project/Maid-Suite"

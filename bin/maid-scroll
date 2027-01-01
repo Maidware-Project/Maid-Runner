@@ -3,11 +3,36 @@
 # display needed; the state lives in ~/.config/maid-scroll/theme.
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
-PKG="$HERE/../lib/maid-runner"
 
-if [ -d "$PKG" ]; then
-  PYTHONPATH="$PKG" exec python3 -m maid_runner.scroll "$@"
+find_pkg() {
+  local d
+  for d in "${MAID_RUNNER_LIB:-}" "$HERE/../lib/maid-runner" \
+    "$HERE/../libexec/maid-runner" "$HERE/../libexec"; do
+    [ -n "$d" ] || continue
+    if [ -d "$d/maid_runner" ]; then
+      printf '%s\n' "$d"
+      return 0
+    fi
+  done
+  return 1
+}
+find_python() {
+  local py
+  for py in "${MAID_RUNNER_PYTHON:-}" python3 /usr/bin/python3; do
+    [ -n "$py" ] || continue
+    command -v "$py" >/dev/null 2>&1 || continue
+    printf '%s\n' "$py"
+    return 0
+  done
+  return 1
+}
+
+PKG="$(find_pkg 2>/dev/null || true)"
+PYTHON_BIN="$(find_python 2>/dev/null || true)"
+
+if [ -n "$PKG" ] && [ -n "$PYTHON_BIN" ]; then
+  PYTHONPATH="$PKG" exec "$PYTHON_BIN" -m maid_runner.scroll "$@"
 fi
 
-echo "Maid Scroll needs the maid-runner package installed." >&2
+echo "Maid Scroll needs the maid-runner package (and python3) installed." >&2
 exit 2

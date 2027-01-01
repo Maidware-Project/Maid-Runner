@@ -18,7 +18,7 @@ ok "syntax"
 echo "== python picker =="
 # A python3 earlier in PATH may lack PyQt6 (e.g. Homebrew shadowing the
 # distro python). The wrapper must keep probing instead of giving up.
-rm -rf /tmp/mr-py && mkdir -p /tmp/mr-py/bin /tmp/mr-py/lib/maid-runner
+rm -rf /tmp/mr-py && mkdir -p /tmp/mr-py/bin /tmp/mr-py/lib/maid-runner/maid_runner
 cp "$PKGDIR/bin/maid-runner" /tmp/mr-py/bin/maid-runner
 chmod +x /tmp/mr-py/bin/maid-runner
 printf '#!/bin/sh\nexit 1\n' > /tmp/mr-py/python3
@@ -28,6 +28,36 @@ picked="$(PATH=/tmp/mr-py:/usr/bin:/bin MAID_RUNNER_PYTHON=/tmp/mr-py/pyqt-pytho
 [ "$picked" = "picked" ] || fail "python picker"
 rm -rf /tmp/mr-py
 ok "python picker"
+
+echo "== package discovery and mac session =="
+# Homebrew installs the package under libexec with wrappers in bin, or
+# points MAID_RUNNER_LIB at it. macOS has no DISPLAY/WAYLAND_DISPLAY
+# but still has a Qt (cocoa) session.
+rm -rf /tmp/mr-pkg && mkdir -p /tmp/mr-pkg/bin /tmp/mr-pkg/libexec/maid-runner/maid_runner /tmp/mr-pkg/fake /tmp/mr-pkg/alt/maid_runner
+cp "$PKGDIR/bin/maid-runner" /tmp/mr-pkg/bin/maid-runner
+chmod +x /tmp/mr-pkg/bin/maid-runner
+printf '#!/bin/sh\nif [ "${1:-}" = "-c" ]; then exit 0; fi\nprintf mac-picked\n' > /tmp/mr-pkg/pyqt-python
+chmod +x /tmp/mr-pkg/pyqt-python
+printf '#!/bin/sh\necho Darwin\n' > /tmp/mr-pkg/fake/uname
+chmod +x /tmp/mr-pkg/fake/uname
+picked="$(env -u WAYLAND_DISPLAY -u DISPLAY PATH=/tmp/mr-pkg/fake:/usr/bin:/bin MAID_RUNNER_PYTHON=/tmp/mr-pkg/pyqt-python /tmp/mr-pkg/bin/maid-runner 2>/dev/null)"
+[ "$picked" = "mac-picked" ] || fail "libexec package discovery / mac display"
+mkdir -p /tmp/mr-pkg/alone
+cp "$PKGDIR/bin/maid-runner" /tmp/mr-pkg/alone/maid-runner
+picked="$(PATH=/tmp/mr-pkg/fake:/usr/bin:/bin MAID_RUNNER_LIB=/tmp/mr-pkg/alt MAID_RUNNER_PYTHON=/tmp/mr-pkg/pyqt-python /tmp/mr-pkg/alone/maid-runner 2>/dev/null)"
+[ "$picked" = "mac-picked" ] || fail "MAID_RUNNER_LIB override"
+if env -u WAYLAND_DISPLAY -u DISPLAY PATH=/usr/bin:/bin MAID_RUNNER_PYTHON=/tmp/mr-pkg/pyqt-python /tmp/mr-pkg/bin/maid-runner >/dev/null 2>&1; then
+  fail "linux wrapper must still need a display"
+fi
+# maid-scroll finds the package the same way and runs without PyQt6
+rm -rf /tmp/mr-scroll && mkdir -p /tmp/mr-scroll/bin /tmp/mr-scroll/libexec/maid-runner /tmp/mr-scroll/cfg
+cp "$PKGDIR/bin/maid-scroll" /tmp/mr-scroll/bin/maid-scroll
+chmod +x /tmp/mr-scroll/bin/maid-scroll
+cp -a "$SRC/maid_runner" /tmp/mr-scroll/libexec/maid-runner/maid_runner
+out="$(XDG_CONFIG_HOME=/tmp/mr-scroll/cfg PATH=/usr/bin:/bin /tmp/mr-scroll/bin/maid-scroll 2>/dev/null)"
+[ "$out" = "tokyo" ] || fail "maid-scroll libexec package discovery"
+rm -rf /tmp/mr-pkg /tmp/mr-scroll
+ok "package discovery and mac session"
 
 echo "== personal data =="
 # every shipped file is scanned, desktop Exec included: those carry a
@@ -78,9 +108,6 @@ w = WebSource()
 assert w.items("")[0] == [] if False else True
 rows = dict((t, u) for t, s, _, u in w.items("yt cats"))
 assert "youtube.com" in rows["cats"]
-vaur = w.items("vaur pyqt6")
-assert vaur and vaur[0][1] == "search VAUR" \
-    and vaur[0][3] == "https://vaur.butterfly.so/packages?q=pyqt6", vaur
 assert w.items("example.com")[0][3] == "https://example.com"
 assert w.items("x") == []
 # bare text asks SearXNG, an open source metasearch engine, not a single
@@ -157,6 +184,42 @@ print("desktop parsing passed")
 EOF
 ok "desktop parsing"
 rm -rf /tmp/mr-xdg
+
+echo "== mac app bundles =="
+rm -rf /tmp/mr-macapps && mkdir -p "/tmp/mr-macapps/Test.app/Contents/MacOS"
+cat > "/tmp/mr-macapps/Test.app/Contents/Info.plist" <<'EOF'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleDisplayName</key><string>Mac Fixture</string>
+<key>CFBundleExecutable</key><string>MacExec</string>
+</dict></plist>
+EOF
+printf '#!/bin/sh\nexit 0\n' > "/tmp/mr-macapps/Test.app/Contents/MacOS/MacExec"
+chmod +x "/tmp/mr-macapps/Test.app/Contents/MacOS/MacExec"
+PYTHONPATH="$SRC" python3 - <<'EOF' || fail "mac app bundles"
+from maid_runner.sources import apps as appmod
+from maid_runner.sources.apps import _parse_app_bundle, load_apps
+app = _parse_app_bundle("/tmp/mr-macapps/Test.app")
+assert app and app["name"] == "Mac Fixture", app
+assert app["exec"] == "/tmp/mr-macapps/Test.app/Contents/MacOS/MacExec", app
+apps = load_apps(dirs=[], mac_dirs=["/tmp/mr-macapps"])
+assert [a["name"] for a in apps] == ["Mac Fixture"], apps
+calls = []
+orig_launch = appmod.launch
+orig_which = appmod.shutil.which
+try:
+    appmod.launch = lambda argv, **kw: (calls.append(argv), True)[1]
+    appmod.shutil.which = lambda n: "/usr/bin/open" if n == "open" else orig_which(n)
+    assert appmod._launch_desktop_entry(app) is True
+    assert calls == [["open", "/tmp/mr-macapps/Test.app"]], calls
+finally:
+    appmod.launch = orig_launch
+    appmod.shutil.which = orig_which
+print("mac app bundles passed")
+EOF
+ok "mac app bundles"
+rm -rf /tmp/mr-macapps
 
 echo "== terminal picker =="
 # Hermetic: point PATH at a scratch dir so nothing from this machine's
@@ -291,6 +354,51 @@ print("user shell passed")
 EOF
 ok "user shell"
 
+echo "== mac terminal and opener fallback =="
+PYTHONPATH="$SRC" python3 - <<'EOF' || fail "mac terminal and opener fallback"
+import os
+from maid_runner.sources import base
+
+orig_platform = base.sys.platform
+orig_popen = base.subprocess.Popen
+orig_pick = base.pick_terminal
+orig_shell = os.environ.get("SHELL")
+captured = []
+
+
+class FakePopen:
+    def __init__(self, argv, **kw):
+        captured.append(list(argv))
+
+
+try:
+    os.environ["SHELL"] = "/bin/sh"
+    base.sys.platform = "darwin"
+    base.subprocess.Popen = FakePopen
+    base.pick_terminal = lambda: None
+    assert base._macos_terminal_command(["htop"]) == "htop"
+    assert base._macos_terminal_command(["echo", "a b;c"], hold=True).startswith(
+        "echo 'a b;c'; printf ")
+    assert base.launch(["htop"], terminal=True) is True
+    argv = captured[-1]
+    assert argv[0] == "osascript" and argv[-1] == "htop", argv
+    assert base.launch([], terminal=True) is True
+    assert captured[-1][-1] == "exec /bin/sh", captured[-1]
+    assert base._external_opener() == "open"
+    base.sys.platform = "linux"
+    assert base._external_opener() == "xdg-open"
+finally:
+    base.sys.platform = orig_platform
+    base.subprocess.Popen = orig_popen
+    base.pick_terminal = orig_pick
+    if orig_shell is None:
+        os.environ.pop("SHELL", None)
+    else:
+        os.environ["SHELL"] = orig_shell
+print("mac terminal and opener fallback passed")
+EOF
+ok "mac terminal and opener fallback"
+
 echo "== resident toggle channel =="
 rm -rf /tmp/mr-run && mkdir -p /tmp/mr-run
 XDG_RUNTIME_DIR=/tmp/mr-run PYTHONPATH="$SRC" python3 - <<'EOF' || fail "toggle channel"
@@ -363,6 +471,15 @@ assert idx.refresh(age=10**9) is False
 assert idx.refresh(age=0) is True
 while idx.scanning:
     time.sleep(0.01)
+from maid_runner.sources import files as filesmod
+orig_platform = filesmod.is_macos
+try:
+    filesmod.is_macos = lambda: True
+    assert "Library" in filesmod._prune_names()
+    filesmod.is_macos = lambda: False
+    assert "Library" not in filesmod._prune_names()
+finally:
+    filesmod.is_macos = orig_platform
 print("files search passed")
 EOF
 ok "files search"
@@ -577,6 +694,20 @@ print("maid scroll passed")
 EOF
 ok "maid scroll"
 rm -rf /tmp/mr-cfg
+
+echo "== config paths =="
+# Without XDG_CONFIG_HOME the state stays in ~/.config on every platform,
+# matching install.sh/maid-scroll and keeping existing Linux configs.
+rm -rf /tmp/mr-homecfg
+env -u XDG_CONFIG_HOME HOME=/tmp/mr-homecfg PYTHONPATH="$SRC" python3 - <<'EOF' || fail "config paths"
+from maid_runner import palettes
+from maid_runner.sources import custom
+assert palettes.state_path() == "/tmp/mr-homecfg/.config/maid-scroll/theme", palettes.state_path()
+assert custom.config_path() == "/tmp/mr-homecfg/.config/maid-runner/commands.json", custom.config_path()
+print("config paths passed")
+EOF
+ok "config paths"
+rm -rf /tmp/mr-homecfg
 
 echo "== palettes match themes =="
 PKGDIR="$PKGDIR" PYTHONPATH="$SRC" python3 - <<'EOF' || fail "palette/theme hex sync"
@@ -806,6 +937,21 @@ $IRUN bash "$PKGDIR/install.sh" --uninstall --purge </dev/null >/dev/null 2>&1 |
 [ -e /tmp/mr-home/.config/maid-scroll ] && fail "--purge left maid-scroll state"
 rm -rf /tmp/mr-home
 ok "install + uninstall"
+
+echo "== mac installer skips desktop entries =="
+rm -rf /tmp/mr-macbin /tmp/mr-mac-home && mkdir -p /tmp/mr-macbin /tmp/mr-mac-home
+cat > /tmp/mr-macbin/uname <<'EOF'
+#!/bin/sh
+if [ "${1:-}" = "-s" ]; then echo Darwin; else /usr/bin/uname "$@"; fi
+EOF
+chmod +x /tmp/mr-macbin/uname
+HOME=/tmp/mr-mac-home XDG_CONFIG_HOME=/tmp/mr-mac-home/.config \
+  PATH=/tmp/mr-macbin:/usr/bin:/bin bash "$PKGDIR/install.sh" </dev/null >/dev/null 2>&1 \
+  || fail "fake mac install crashed"
+[ -x /tmp/mr-mac-home/.local/bin/maid-runner ] || fail "mac wrapper missing"
+[ -e /tmp/mr-mac-home/.local/share/applications/maid-runner.desktop ] && fail "mac install wrote desktop entry"
+rm -rf /tmp/mr-macbin /tmp/mr-mac-home
+ok "mac installer skips desktop entries"
 
 echo "== cleanup =="
 rm -rf /tmp/mr-home /tmp/mr-xdg /tmp/mr-xdg2 /tmp/mr-xdg3 /tmp/mr-cfg \

@@ -9,11 +9,12 @@ first.
 
 import configparser
 import os
+import plistlib
 import re
 import shlex
 import shutil
 
-from .base import app_dirs, launch, pick_terminal
+from .base import app_dirs, is_macos, launch, pick_terminal
 
 # Desktop spec string escapes. Anything else after a backslash stays
 # literal, the way the other implementations treat it.
@@ -113,10 +114,87 @@ def _clean_exec(exec_line):
     return re.sub(r"\s*%[fFuUickdDnNvm]", "", exec_line).strip()
 
 
+def mac_app_dirs():
+    """macOS application folders; .app bundles replace .desktop entries."""
+    home = os.path.expanduser("~")
+    dirs = [os.path.join(home, "Applications"), "/Applications",
+            "/System/Applications", "/System/Applications/Utilities",
+            "/Applications/Utilities"]
+    seen, out = set(), []
+    for d in dirs:
+        if d not in seen:
+            seen.add(d)
+            out.append(d)
+    return out
+
+
+def _parse_app_bundle(path):
+    app_path = os.path.abspath(path.rstrip("/"))
+    bundle = os.path.splitext(os.path.basename(app_path))[0]
+    name = bundle
+    executable = bundle
+    info_path = os.path.join(app_path, "Contents", "Info.plist")
+    try:
+        with open(info_path, "rb") as f:
+            info = plistlib.load(f)
+    except (OSError, ValueError, plistlib.InvalidFileException, TypeError):
+        info = {}
+    if isinstance(info, dict):
+        name = str(info.get("CFBundleDisplayName")
+                   or info.get("CFBundleName") or bundle).strip() or bundle
+        executable = str(info.get("CFBundleExecutable")
+                         or bundle).strip() or bundle
+    exec_path = os.path.join(app_path, "Contents", "MacOS", executable)
+    if not (os.path.isfile(exec_path) and os.access(exec_path, os.X_OK)):
+        return None
+    return {
+        "name": name,
+        "generic": "",
+        "comment": "",
+        "keywords": "",
+        "icon": "",
+        "exec": shlex.quote(exec_path),
+        "terminal": False,
+        "desktop_file": "",
+        "desktop_id": "",
+        "mac_app": app_path,
+        "buckets": frozenset(),
+    }
+
+
+def _load_mac_apps(dirs):
+    seen, apps = set(), []
+    for d in dirs:
+        try:
+            names = sorted(os.listdir(d))
+        except OSError:
+            continue
+        for n in names:
+            if not n.endswith(".app"):
+                continue
+            key = n.lower()
+            if key in seen:
+                continue
+            seen.add(key)
+            path = os.path.join(d, n)
+            if not os.path.isdir(path):
+                continue
+            app = _parse_app_bundle(path)
+            if app:
+                apps.append(app)
+    return apps
+
+
 def _launch_desktop_entry(app):
     """Launch an app via its desktop entry like an application menu would."""
     desktop_id = app.get("desktop_id") or ""
     desktop_file = app.get("desktop_file") or ""
+
+    # macOS bundles go through LaunchServices so activation and env match
+    # Finder/Dock launches.
+    if app.get("mac_app") and shutil.which("open"):
+        if launch(["open", app["mac_app"]]):
+            return True
 
     # Prefer desktop-entry launchers so DBus activation, env, StartupWMClass,
     # terminal handling, etc. match the system app launcher behavior.
@@ -175,7 +253,7 @@ def _rank(query, app):
     return 40 + len(t)
 
 
-def load_apps(dirs=None):
+def load_apps(dirs=None, mac_dirs=None):
     seen, apps = set(), []
     for d in dirs if dirs is not None else app_dirs():
         try:
@@ -192,6 +270,19 @@ def load_apps(dirs=None):
             app = _parse_desktop(os.path.join(d, n))
             if app:
                 apps.append(app)
+    if mac_dirs is not None:
+        md = mac_dirs
+    elif dirs is None and is_macos():
+        md = mac_app_dirs()
+    else:
+        md = []
+    if md:
+        names = {a["name"].lower() for a in apps}
+        for app in _load_mac_apps(md):
+            if app["name"].lower() in names:
+                continue
+            names.add(app["name"].lower())
+            apps.append(app)
     return apps
 
 

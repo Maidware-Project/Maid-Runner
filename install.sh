@@ -99,7 +99,13 @@ session_env_line() {
     *[Hh]yprland*) label="Hyprland" ;;
     *[Ss]way*) label="Sway" ;;
     *[Ii]3*) label="i3" ;;
-    *) [ -n "${de:-}${sess:-}${dses:-}" ] && label="$de" || label="unknown" ;;
+    *) if [ "$(uname -s 2>/dev/null)" = "Darwin" ]; then
+         label="macOS"
+       elif [ -n "${de:-}${sess:-}${dses:-}" ]; then
+         label="$de"
+       else
+         label="unknown"
+       fi ;;
   esac
   if command -v pgrep >/dev/null 2>&1; then
     pgrep -x gpuishell >/dev/null 2>&1 && label="$label (+ GPUIShell/gpuishell)"
@@ -175,16 +181,24 @@ cd "$PKGDIR/src" || { say "missing src tree: $PKGDIR/src"; exit 1; }
 while IFS= read -r -d '' f; do
   copy_one "$PKGDIR/src/$f" "$LIBDIR/maid-runner/$f"
 done < <(find maid_runner -name "*.py" -print0)
-copy_one "$PKGDIR/desktop/maid-runner.desktop" \
-  "$SHAREDIR/applications/maid-runner.desktop" $REWRITE
+IS_MACOS=0
+[ "$(uname -s 2>/dev/null)" = "Darwin" ] && IS_MACOS=1
+if [ "$IS_MACOS" = "1" ]; then
+  [ "$CHECK" = "1" ] || say "skipping .desktop entries on macOS"
+else
+  copy_one "$PKGDIR/desktop/maid-runner.desktop" \
+    "$SHAREDIR/applications/maid-runner.desktop" $REWRITE
+fi
 
 # the applications-menu updater: pulls every maid tool from github and
 # redeploys (machinery lives in Maid AU; this only points the menu at
 # it). missing Maid AU says so in the wrapper instead of a dead click.
 copy_one "$PKGDIR/bin/maid-suite-update" "$BINDIR/maid-suite-update"
 [ "$CHECK" = "0" ] && chmod +x "$BINDIR"/maid-suite-update 2>/dev/null || true
-copy_one "$PKGDIR/desktop/maid-suite-update.desktop" \
-  "$SHAREDIR/applications/maid-suite-update.desktop" $REWRITE
+if [ "$IS_MACOS" = "0" ]; then
+  copy_one "$PKGDIR/desktop/maid-suite-update.desktop" \
+    "$SHAREDIR/applications/maid-suite-update.desktop" $REWRITE
+fi
 
 # the kdeconnect early-login fix lives in Maid Helper's `kdeconnect`
 # doctor (maid-helper --only kdeconnect --fix); it is not shipped here.

@@ -15,7 +15,7 @@ import os
 import threading
 import time
 
-from .base import open_external
+from .base import is_macos, open_external
 
 # Directory names that never hold something you would look for from a
 # launcher; pruned wherever they appear.
@@ -27,6 +27,13 @@ _PRUNE = frozenset((
 # Nobody scrolls this far; the cap keeps a monster home from eating
 # memory for rows that do not matter.
 _MAX_FILES = 10000
+
+
+def _prune_names():
+    names = set(_PRUNE)
+    if is_macos():
+        names.add("Library")
+    return names
 
 
 def _roots():
@@ -48,6 +55,7 @@ class FileIndex:
         self._lock = threading.Lock()
         self._scanning = False
         self._last = 0.0
+        self._prune = _prune_names()
         self.files = []
 
     @property
@@ -81,7 +89,7 @@ class FileIndex:
                     root, followlinks=False):
                 # In place: os.walk descends into whatever stays.
                 dirnames[:] = [d for d in dirnames
-                               if not d.startswith(".") and d not in _PRUNE]
+                               if not d.startswith(".") and d not in self._prune]
                 for name in filenames:
                     if name.startswith("."):
                         continue

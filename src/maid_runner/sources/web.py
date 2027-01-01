@@ -31,7 +31,6 @@ SHORTCUTS = {
     "gh": ("GitHub", "https://github.com/search?q={}&type=repositories"),
     "aw": ("Arch Wiki", "https://wiki.archlinux.org/index.php?search={}"),
     "aur": ("AUR", "https://aur.archlinux.org/packages?K={}"),
-    "vaur": ("VAUR", "https://vaur.butterfly.so/packages?q={}"),
     "so": ("Stack Overflow", "https://stackoverflow.com/search?q={}"),
 }
 

@@ -4,9 +4,25 @@
 # pass through. Maid Scroll (the palette cycler) is bin/maid-scroll.
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
-PKG="$HERE/../lib/maid-runner"
 
-has_display() { [ -n "${WAYLAND_DISPLAY:-}" ] || [ -n "${DISPLAY:-}" ]; }
+is_macos() { [ "$(uname -s 2>/dev/null)" = "Darwin" ]; }
+has_display() {
+  [ "$(uname -s 2>/dev/null)" = "Darwin" ] && return 0
+  [ -n "${WAYLAND_DISPLAY:-}" ] || [ -n "${DISPLAY:-}" ]
+}
+find_pkg() {
+  local d
+  for d in "${MAID_RUNNER_LIB:-}" "$HERE/../lib/maid-runner" \
+    "$HERE/../libexec/maid-runner" "$HERE/../libexec"; do
+    [ -n "$d" ] || continue
+    if [ -d "$d/maid_runner" ]; then
+      printf '%s\n' "$d"
+      return 0
+    fi
+  done
+  return 1
+}
+PKG="$(find_pkg 2>/dev/null || true)"
 find_python() {
   local py
   for py in "${MAID_RUNNER_PYTHON:-}" python3 /usr/bin/python3; do
@@ -31,6 +47,10 @@ session_doctor() {
     pgrep -x horizon >/dev/null 2>&1 && echo "  shell: Event Horizon desktop environment detected (supported environment)."
     pgrep -x kineticwe >/dev/null 2>&1 && echo "  shell: KineticWE compositor/session detected (supported environment)."
   fi
+  if is_macos; then
+    echo "  support: macOS session detected. Qt runner works; bind maid-runner/--toggle via Shortcuts (Quick Action) or Automator."
+    return 0
+  fi
   case "$de" in
     *[Pp]lasma*|*[Kk][Dd][Ee]*) echo "  support: KDE Plasma path expected (supported). Bind key via Plasma shortcuts (see README)." ;;
     *[Gg][Nn][Oo][Mm][Ee]*) echo "  support: GNOME session detected. Qt runner works; bind maid-runner/--toggle via GNOME keyboard shortcuts." ;;
@@ -52,15 +72,19 @@ case "${1:-}" in --doctor|--session) session_doctor; exit 0 ;; esac
 
 PYTHON_BIN="$(find_python 2>/dev/null || true)"
 
-if [ -d "$PKG" ] && [ -n "$PYTHON_BIN" ] && has_display; then
+if [ -n "$PKG" ] && [ -n "$PYTHON_BIN" ] && has_display; then
   PYTHONPATH="$PKG" exec "$PYTHON_BIN" -m maid_runner "$@"
 fi
 
-if [ ! -d "$PKG" ]; then
-  echo "Maid Runner: package missing under $PKG (reinstall with install.sh)." >&2
+if [ -z "$PKG" ]; then
+  echo "Maid Runner: package missing (looked in MAID_RUNNER_LIB, ../lib/maid-runner and ../libexec/maid-runner; reinstall)." >&2
 elif [ -z "$PYTHON_BIN" ]; then
   echo "Maid Runner needs PyQt6 (install python3-pyqt6)." >&2
 else
-  echo "Maid Runner needs a display (Wayland or X11)." >&2
+  if is_macos; then
+    echo "Maid Runner needs a macOS graphical session." >&2
+  else
+    echo "Maid Runner needs a display (Wayland or X11)." >&2
+  fi
 fi
 exit 2
