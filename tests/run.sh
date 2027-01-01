@@ -78,6 +78,9 @@ w = WebSource()
 assert w.items("")[0] == [] if False else True
 rows = dict((t, u) for t, s, _, u in w.items("yt cats"))
 assert "youtube.com" in rows["cats"]
+vaur = w.items("vaur pyqt6")
+assert vaur and vaur[0][1] == "search VAUR" \
+    and vaur[0][3] == "https://vaur.butterfly.so/packages?q=pyqt6", vaur
 assert w.items("example.com")[0][3] == "https://example.com"
 assert w.items("x") == []
 # bare text asks SearXNG, an open source metasearch engine, not a single

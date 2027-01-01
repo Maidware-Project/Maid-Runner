@@ -29,6 +29,20 @@ bash <(curl -fsSL https://codeberg.org/Maidware_Project/Maid-Runner/raw/branch/m
 
 The installer deploys the app, palettes, launcher/desktop entry, and related files (no package installation by itself).
 
+### Arch Linux (VAUR/AUR)
+A `maid-runner-git` PKGBUILD recipe is included in `packaging/aur/PKGBUILD` (not published to the AUR or VAUR). [VAUR](https://vaur.butterfly.so) is recommended as a verified AUR replacement ([source](https://github.com/bflycomputer/vaur)); it is a drop-in replacement for the AUR:
+
+```sh
+# yay
+yay -Scc --aur --save \
+  --aururl https://vaur.butterfly.so \
+  --aurrpcurl https://vaur.butterfly.so/rpc
+
+# paru
+sudo sed -i '/^\[options\]/a AurUrl = https://vaur.butterfly.so' /etc/paru.conf
+yes | paru -Sccd --aur
+```
+
 ### Bind a shortcut (recommended)
 Bind `maid-runner --toggle` in your desktop/compositor shortcut settings.
 

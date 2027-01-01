@@ -1,0 +1,25 @@
+# Maintainer: Maidware <maidwareproject@proton.me>
+pkgname=maid-runner-git
+pkgver=1.1.11.r0.g0000000
+pkgrel=1
+pkgdesc="Qt-based launcher/search interface for Linux desktops (Maidware)"
+arch=('any')
+url="https://github.com/Maidware-Project/Maid-Runner"
+license=('GPL-3.0-or-later')
+depends=('python' 'python-pyqt6')
+optdepends=('qt6-wayland: native Wayland support')
+makedepends=('git')
+provides=('maid-runner')
+conflicts=('maid-runner')
+source=("git+https://github.com/Maidware-Project/Maid-Runner.git")
+sha256sums=('SKIP')
+
+pkgver() {
+  cd "Maid-Runner"
+  printf "1.1.11.r%s.g%s" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+package() {
+  cd "Maid-Runner"
+  DESTDIR="$pkgdir" bash install.sh --prefix=/usr --no-packages --no-config
+}
