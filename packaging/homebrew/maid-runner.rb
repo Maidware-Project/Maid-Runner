@@ -2,7 +2,7 @@ class MaidRunner < Formula
   desc "Qt launcher and search interface for apps, files, commands, and the web"
   homepage "https://github.com/Maidware-Project/Maid-Runner"
   url "https://github.com/Maidware-Project/Maid-Runner/archive/refs/tags/v1.1.12.tar.gz"
-  sha256 "a4adbf465dd4b2b17d7ac0850359a83f472e1d0a202d3c420117a9473cde42c6"
+  sha256 "07e816b9ec0722a9b9a99176d8cb8f1c271e98fb850cb9621d2c0fa7924778d4"
   license "GPL-3.0-or-later"
   head "https://github.com/Maidware-Project/Maid-Runner.git", branch: "main"
 

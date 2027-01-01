@@ -3,7 +3,7 @@ PKGVER=1.1.12
 PKGDESC="One search and launcher over the Maid suite (Qt6, no profiles)"
 SOURCE_URL="https://github.com/Maidware-Project/Maid-Runner/archive/refs/tags/v$PKGVER.tar.gz"
 SOURCE_FILE="maid-runner-$PKGVER.tar.gz"
-SHA256="1c0ce74507cb65b9bec499ff05c9d5f18240413bd6e277b75fc083e1cff7aa4b"
+SHA256="07e816b9ec0722a9b9a99176d8cb8f1c271e98fb850cb9621d2c0fa7924778d4"
 # Runtime also needs PyQt6 Python bindings (not yet packaged in OmniOS).
 DEPENDS="python qt6-base qt6-declarative"
 build() {
